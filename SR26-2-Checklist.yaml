@@ -1,0 +1,136 @@
+# Model documentation gap-checker: checklist v0.1
+# Source: public interagency guidance SR 26-2 (April 17, 2026), which replaced SR 11-7.
+# This is a checklist drawn from public guidance, not a regulator's test.
+# The guidance is non-enforceable, and generative/agentic AI is out of its scope,
+# so the checker is meant for documents about traditional models (e.g. a credit-risk model).
+# Wording below is paraphrased, not quoted.
+
+items:
+  - id: C01
+    title: Purpose and intended use
+    section: "IV. Model development and use"
+    applies: always
+    requirement: >
+      The document states what the model is for and reflects input from the
+      business users who will rely on it.
+    evidence_hints: [intended use, purpose, business objective, business owner, user input]
+
+  - id: C02
+    title: Design choices, assumptions and data selection
+    section: "V. Validation, conceptual soundness"
+    applies: always
+    requirement: >
+      Design choices, assumptions, judgments and the selection of data are
+      documented, and the quality of the development evidence is assessed.
+    evidence_hints: [methodology, assumptions, variable selection, data sources, rationale]
+
+  - id: C03
+    title: Data quality review
+    section: "IV. Model development and use"
+    applies: always
+    requirement: >
+      The data used in development was reviewed for quality, with the review
+      described (missing values, outliers, representativeness, lineage).
+    evidence_hints: [data quality, missing values, outliers, representativeness, data lineage]
+
+  - id: C04
+    title: Out-of-sample and out-of-time testing
+    section: "IV. Model development and use"
+    applies: always
+    requirement: >
+      Testing includes out-of-sample and out-of-time checks, and the document
+      shows alternative assumptions were considered, with rigor matched to
+      the model's complexity and materiality.
+    evidence_hints: [out-of-sample, out-of-time, holdout, test set, sensitivity, alternative assumptions]
+
+  - id: C05
+    title: Benchmarking or interpretability evidence
+    section: "V. Validation, conceptual soundness"
+    applies: always
+    requirement: >
+      Where a review of the underlying theory is impractical (for example a
+      complex machine-learning model), the document gives benchmarking or
+      interpretability evidence instead.
+    evidence_hints: [benchmark, challenger model, interpretability, SHAP, feature importance, explainability]
+
+  - id: C06
+    title: Validation before first use
+    section: "V. Model validation and monitoring"
+    applies: always
+    requirement: >
+      Validation was completed before the model's first use. If the model was
+      used earlier because of urgent need, the document describes the added
+      limits, closer monitoring and notice to stakeholders.
+    evidence_hints: [validation date, approved before use, validation report, compensating controls, conditional approval]
+
+  - id: C07
+    title: Outcomes analysis
+    section: "V. Validation, outcomes analysis"
+    applies: always
+    requirement: >
+      Model outputs are compared with actual outcomes (for example
+      back-testing or outlier analysis) against stated thresholds, with the
+      action to take when errors are material (adjust, recalibrate or redevelop).
+    evidence_hints: [back-testing, actual vs predicted, thresholds, recalibration, redevelopment, outcomes]
+
+  - id: C08
+    title: Ongoing monitoring plan
+    section: "V. Validation, ongoing monitoring"
+    applies: always
+    requirement: >
+      There is a plan to check that performance holds as products, clients,
+      data or markets change, including how known limitations are tracked
+      over time.
+    evidence_hints: [monitoring plan, frequency, drift, PSI, performance thresholds, escalation]
+
+  - id: C09
+    title: Limitations and use boundaries
+    section: "IV. Model development and use"
+    applies: always
+    requirement: >
+      Known limitations are stated, users are told what they are, and the
+      document says that using the model beyond its intended purpose needs
+      additional analysis and a review of controls.
+    evidence_hints: [limitations, out of scope, restrictions on use, extension of use, user feedback]
+
+  - id: C10
+    title: Effective challenge and accountability
+    section: "VI. Governance and controls; III. Overview"
+    applies: always
+    requirement: >
+      Roles and accountability are clear across the model lifecycle, conflicts
+      of interest (for example development versus validation) are addressed,
+      and the challenge was done by reviewers with the expertise, enough
+      independence for objectivity, and the standing to drive change.
+      Note: SR 26-2 judges validation by the rigor of the review, not by
+      organizational structure, so a specific reporting line is not required.
+    evidence_hints: [model owner, developer, validator, reviewer, conflict of interest, effective challenge, sign-off]
+
+  - id: C11
+    title: Materiality tier and inventory entry
+    section: "III. Overview; VI. Governance, model inventory"
+    applies: always
+    requirement: >
+      The document states the model's materiality (exposure and purpose) and
+      risk factors such as complexity, assumptions and data constraints, and
+      shows how that sets the level of oversight. The model has an inventory entry.
+    evidence_hints: [materiality, tier, inherent risk, exposure, inventory, model ID]
+
+  - id: C12
+    title: Issues, recommendations and exceptions log
+    section: "VI. Governance, documentation"
+    applies: always
+    requirement: >
+      Findings, recommendations, management responses and approved exceptions
+      are recorded in a way that supports continuity and remediation.
+    evidence_hints: [findings, recommendations, management response, exceptions, remediation, issue tracking]
+
+  - id: C13
+    title: Vendor model customizations
+    section: "VII. Vendor and other third-party products"
+    applies: only_if_vendor_model
+    requirement: >
+      If the model is from a vendor, any customizations are documented,
+      justified and evaluated during validation, and the bank still reviews
+      conceptual soundness, development data and performance as far as it can.
+    evidence_hints: [vendor, third party, customization, proprietary, vendor documentation]
