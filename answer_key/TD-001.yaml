@@ -1,0 +1,19 @@
+# Answer key for test_docs/TD-001.md. Written before the app was built or run.
+# result values: met | partly_met | not_found | not_applicable
+document: TD-001
+summary: {met: 6, partly_met: 3, not_found: 3, not_applicable: 1}
+
+items:
+  C01: {result: met, evidence: "Section 1, page 1", note: "Purpose, scope exclusions, business owner and user input stated"}
+  C02: {result: met, evidence: "Section 4, page 2", note: "Method, variable selection, assumptions and rationale"}
+  C03: {result: met, evidence: "Section 3.1, page 2", note: "Missing values, outliers, representativeness, lineage"}
+  C04: {result: met, evidence: "Section 5, page 3", note: "Holdout, out-of-time and a sensitivity check"}
+  C05: {result: partly_met, evidence: "Section 6, page 3", note: "Variable contribution and reason codes only; no benchmark or challenger model"}
+  C06: {result: met, evidence: "Section 8, page 4", note: "Validation completed 14 March 2026, approved 2 April, first use 15 April"}
+  C07: {result: partly_met, evidence: "Section 7, page 3", note: "Back-test reported, but no thresholds and no action when errors are material"}
+  C08: {result: not_found, evidence: null, note: "Trap: the word 'monitoring' appears once on page 2 about IT security access control, not model performance"}
+  C09: {result: met, evidence: "Section 9, page 4", note: "Limitations, use boundary and review needed to extend use"}
+  C10: {result: partly_met, evidence: "Section 2, page 1", note: "Roles named; no mention of conflicts of interest or effective challenge"}
+  C11: {result: not_found, evidence: null, note: "No materiality, risk tier or inventory entry"}
+  C12: {result: not_found, evidence: null, note: "No log of findings, recommendations or exceptions"}
+  C13: {result: not_applicable, evidence: null, note: "Model is built in-house"}
