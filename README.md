@@ -27,6 +27,24 @@ A retrieval-augmented generation (RAG) tool that reads a model development or va
 | Evaluation | RAGAS and an answer key |
 | Serving | FastAPI, Docker |
 
+## Planned structure
+
+repo/
+├── README.md
+├── requirements.txt
+├── checklist/
+│   └── SR26-2-Checklist.yaml
+├── test_docs/
+│   └── TD-001.md
+├── answer_key/
+│   └── TD-001.yaml
+├── gapchecker/
+│   ├── ingest.py      # load pages, chunk with page + section
+│   ├── index.py       # embed into Chroma (bge-small or hash)
+│   └── retrieve.py    # load checklist, top-k query per item
+└── scripts/
+    └── check_retrieval.py   # retrieval hit rate vs answer key
+
 ## How it will be evaluated
 
 Fictional test documents are written with a fixed answer key (which items each one meets, partly meets or misses) before the tool is run on them. The tool is then scored against that key.
