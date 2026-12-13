@@ -84,7 +84,6 @@ def judge_item(client, item, passages, model=JUDGE_MODEL):
     response = client.messages.create(
         model=model,
         max_tokens=500,
-        temperature=0,
         system=SYSTEM,
         tools=[TOOL],
         tool_choice={"type": "tool", "name": "record_judgment"},
