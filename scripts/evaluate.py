@@ -65,7 +65,7 @@ def score_with_ragas(findings, key):
         )
         for f in findings if key[f["id"]].get("evidence")
     ]
-    llm = LangchainLLMWrapper(ChatAnthropic(model=RAGAS_MODEL, max_tokens=2048))
+    llm = LangchainLLMWrapper(ChatAnthropic(model=RAGAS_MODEL, max_tokens=2048), bypass_temperature=True)
     result = evaluate(EvaluationDataset(samples=samples),
                       metrics=[Faithfulness(), LLMContextPrecisionWithReference()], llm=llm)
     means = result.to_pandas().mean(numeric_only=True)
