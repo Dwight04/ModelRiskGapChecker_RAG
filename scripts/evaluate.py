@@ -49,6 +49,16 @@ def score_against_key(findings, key):
     return {"accuracy": accuracy, "gap_recall": gap_recall}
 
 
+def claude_finished(response):
+    """RAGAS only recognises OpenAI-style 'stop'; Claude ends a normal answer with 'end_turn'.
+    Treat any answer as finished unless it was cut off by the token limit."""
+    for gen in response.generations[0]:
+        meta = gen.message.response_metadata if hasattr(gen, "message") else (gen.generation_info or {})
+        if meta.get("stop_reason") == "max_tokens":
+            return False
+    return True
+
+
 def score_with_ragas(findings, key):
     warnings.filterwarnings("ignore", category=DeprecationWarning)
     from langchain_anthropic import ChatAnthropic
@@ -65,7 +75,8 @@ def score_with_ragas(findings, key):
         )
         for f in findings if key[f["id"]].get("evidence")
     ]
-    llm = LangchainLLMWrapper(ChatAnthropic(model=RAGAS_MODEL, max_tokens=2048), bypass_temperature=True)
+    llm = LangchainLLMWrapper(ChatAnthropic(model=RAGAS_MODEL, max_tokens=2048), bypass_temperature=True,
+                              is_finished_parser=claude_finished)
     result = evaluate(EvaluationDataset(samples=samples),
                       metrics=[Faithfulness(), LLMContextPrecisionWithReference()], llm=llm)
     means = result.to_pandas().mean(numeric_only=True)
