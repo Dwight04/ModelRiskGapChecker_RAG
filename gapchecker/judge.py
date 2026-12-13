@@ -2,9 +2,10 @@
 
 Flow for one item:
   1. Number the retrieved passages [P1]..[Pk], each with its section and page.
-  2. Send the requirement and the passages to Claude, forcing a structured answer
-     through a tool: result (met | partly_met | not_found | not_applicable),
-     a short reason, the passage numbers it relied on and an exact quote.
+  2. Send the requirement and the passages to Claude with a JSON schema
+     (structured outputs), so the answer is always valid JSON with: result
+     (met | partly_met | not_found | not_applicable), a short reason,
+     the passage numbers it relied on and an exact quote.
   3. Map the cited passage numbers back to section/page in code, so the model
      never invents a page number.
   4. Check that the quote really appears in a cited passage (quote_verified).
@@ -12,6 +13,7 @@ Flow for one item:
 
 Needs: pip install anthropic, and ANTHROPIC_API_KEY set in the environment.
 """
+import json
 import os
 
 import anthropic
@@ -29,29 +31,26 @@ Judge only from the numbered passages given. Do not use outside knowledge or ass
   (for example, a vendor-model item when the model was built in-house).
 Cite the passage numbers you relied on and copy one short, exact quote from them."""
 
-TOOL = {
-    "name": "record_judgment",
-    "description": "Record the judgment for one checklist item.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "result": {"type": "string", "enum": RESULTS},
-            "reason": {
-                "type": "string",
-                "description": "One or two sentences. For partly_met, name what is missing.",
-            },
-            "passages_used": {
-                "type": "array",
-                "items": {"type": "integer"},
-                "description": "Numbers of the passages relied on (1 for P1). Empty for not_found.",
-            },
-            "quote": {
-                "type": "string",
-                "description": "Short exact quote from a cited passage. Empty for not_found.",
-            },
+OUTPUT_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "result": {"type": "string", "enum": RESULTS},
+        "reason": {
+            "type": "string",
+            "description": "One or two sentences. For partly_met, name what is missing.",
         },
-        "required": ["result", "reason", "passages_used", "quote"],
+        "passages_used": {
+            "type": "array",
+            "items": {"type": "integer"},
+            "description": "Numbers of the passages relied on (1 for P1). Empty for not_found.",
+        },
+        "quote": {
+            "type": "string",
+            "description": "Short exact quote from a cited passage. Empty for not_found.",
+        },
     },
+    "required": ["result", "reason", "passages_used", "quote"],
+    "additionalProperties": False,
 }
 
 
@@ -85,11 +84,11 @@ def judge_item(client, item, passages, model=JUDGE_MODEL):
         model=model,
         max_tokens=500,
         system=SYSTEM,
-        tools=[TOOL],
-        tool_choice={"type": "tool", "name": "record_judgment"},
         messages=[{"role": "user", "content": build_prompt(item, passages)}],
+        output_config={"format": {"type": "json_schema", "schema": OUTPUT_SCHEMA}},
     )
-    raw = next(block.input for block in response.content if block.type == "tool_use")
+    text = next(block.text for block in response.content if block.type == "text")
+    raw = json.loads(text)
 
     # keep only passage numbers that exist, then look up section/page in code
     cited = [passages[n - 1] for n in raw["passages_used"] if 1 <= n <= len(passages)]
@@ -99,7 +98,7 @@ def judge_item(client, item, passages, model=JUDGE_MODEL):
     return {
         "id": item["id"],
         "title": item["title"],
-        "result": raw["result"],
+        "result": raw["result"].lower(),
         "reason": raw["reason"],
         "quote": quote,
         "quote_verified": quote_verified,
