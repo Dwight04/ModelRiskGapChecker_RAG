@@ -1,0 +1,14 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# MLflow artifacts
+mlruns/
+mlartifacts/
+mlflow.db
+
+# Generated results
+results/
+
+# Environment files
+.env
