@@ -16,7 +16,7 @@ import os
 
 import anthropic
 
-DEFAULT_MODEL = os.environ.get("GAPCHECKER_MODEL", "claude-sonnet-5-5")
+JUDGE_MODEL = os.environ.get("GAPCHECKER_MODEL", "claude-sonnet-5-5")
 RESULTS = ["met", "partly_met", "not_found", "not_applicable"]
 
 SYSTEM = """You review bank model documentation against a model risk checklist.
@@ -80,7 +80,7 @@ def _norm(text):
     return " ".join(text.split()).lower()
 
 
-def judge_item(client, item, passages, model=DEFAULT_MODEL):
+def judge_item(client, item, passages, model=JUDGE_MODEL):
     response = client.messages.create(
         model=model,
         max_tokens=500,
