@@ -1,9 +1,20 @@
-"""Load a document and split it into chunks that remember their page and section."""
+"""Load a document and split it into chunks that remember their page and section.
+
+- Pages: a PDF uses its real pages; a .md/.txt file uses "--- Page N ---" markers.
+- Sections: each page is first cut at every heading, so a chunk never mixes two sections.
+  Each chunk records the nearest heading above it (e.g. "3.1 Data quality").
+- Chunks: long sections are split into pieces of about CHUNK_SIZE characters,
+  overlapping by CHUNK_OVERLAP so a sentence cut at a boundary still appears whole once.
+The page and section are what let the final report point a reviewer to the source.
+"""
 import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+CHUNK_SIZE = 700
+CHUNK_OVERLAP = 100
 
 PAGE_MARKER = re.compile(r"^--- Page (\d+) ---\s*$", re.M)
 MD_HEADING = re.compile(r"^#{1,6}\s+(.+?)\s*$", re.M)
@@ -19,7 +30,7 @@ class Chunk:
 
 
 def load_pages(path):
-    """Return [(page_number, text), ...]. PDFs use real pages; .md/.txt use '--- Page N ---' markers."""
+    """Return [(page_number, text), ...]."""
     path = Path(path)
     if path.suffix.lower() == ".pdf":
         from pypdf import PdfReader
@@ -40,15 +51,14 @@ def load_pages(path):
     return pages
 
 
-def chunk_document(path, doc_id=None, chunk_size=700, chunk_overlap=100):
+def chunk_document(path, doc_id=None):
     path = Path(path)
     doc_id = doc_id or path.stem
     heading_pattern = NUMBERED_HEADING if path.suffix.lower() == ".pdf" else MD_HEADING
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=chunk_size,
-        chunk_overlap=chunk_overlap,
+        chunk_size=CHUNK_SIZE,
+        chunk_overlap=CHUNK_OVERLAP,
         separators=["\n## ", "\n### ", "\n\n", "\n", ". ", " "],
-        add_start_index=True,
     )
 
     chunks, carried_heading = [], ""
