@@ -1,43 +1,52 @@
-"""Score saved findings against the answer key, and optionally with RAGAS.
+"""Score saved findings against the answer key and with RAGAS, and log the run to MLflow.
 
 Reads results/<doc>_findings.json (made by run_modelrisk_check.py) and the answer key.
-No pipeline is re-run, so the answer-key scoring costs nothing.
+The pipeline is not re-run, so the answer-key scoring costs nothing.
 
 1. Answer key (free):
    - accuracy:   share of items where the tool's result matches the key
    - gap recall: of the items the key marks as gaps (partly_met / not_found),
                  the share the tool also flagged. Missing a gap is the costly error.
-2. RAGAS (--ragas, uses API credits; Claude is the RAGAS judge):
+2. RAGAS (uses API credits; Claude is the RAGAS judge; set RUN_RAGAS = False to skip):
    - faithfulness:      is the judge's reason supported by the retrieved passages? (generation)
    - context precision: were the relevant passages ranked near the top? (retrieval)
    Only items whose key names evidence are scored, since the others have nothing to retrieve.
-
-Saves results/<doc>_eval.json.
+3. MLflow: logs the settings (judge model, embedding model, top_k) as params and the scores
+   as metrics, so runs with different settings can be compared side by side.
 
 Run from the repo root:
-    python scripts/evaluate.py --findings results/TD-001_findings.json --key answer_key/TD-001.yaml
-    python scripts/evaluate.py --findings results/TD-001_findings.json --key answer_key/TD-001.yaml --ragas
+    python scripts/evaluate.py
 """
-import argparse
 import json
 import os
 import warnings
 from pathlib import Path
 
+import mlflow
 import yaml
 
-GAPS = {"partly_met", "not_found"}
+FINDINGS_PATH = Path("results/TD-001_findings.json")
+KEY_PATH = Path("answer_key/TD-001.yaml")
+EVAL_PATH = Path("results/TD-001_eval.json")
+RUN_RAGAS = True
 RAGAS_MODEL = os.environ.get("RAGAS_MODEL", "claude-haiku-5-5")
+EXPERIMENT_NAME = "model-risk-gap-checker"
+GAPS = {"partly_met", "not_found"}
+
+mlflow.set_tracking_uri(os.environ.get("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
 
 
 def score_against_key(findings, key):
+    print("\n===== Answer Key =====")
     rows = [(f["id"], key[f["id"]]["result"], f["result"]) for f in findings]
+    for item_id, expected, got in rows:
+        print(f"  {'OK  ' if expected == got else 'DIFF'} {item_id}  key={expected:<14} tool={got}")
     gaps = [r for r in rows if r[1] in GAPS]
-    accuracy = sum(exp == got for _, exp, got in rows) / len(rows)
-    gap_recall = sum(got in GAPS for _, _, got in gaps) / len(gaps) if gaps else None
-    for item_id, exp, got in rows:
-        print(f"{'OK  ' if exp == got else 'DIFF'} {item_id}  key={exp:<14} tool={got}")
-    return {"accuracy": round(accuracy, 3), "gap_recall": gap_recall and round(gap_recall, 3)}
+    accuracy = round(sum(expected == got for _, expected, got in rows) / len(rows), 4)
+    gap_recall = round(sum(got in GAPS for _, _, got in gaps) / len(gaps), 4)
+    print(f"\n  Accuracy:    {accuracy}")
+    print(f"  Gap recall:  {gap_recall}")
+    return {"accuracy": accuracy, "gap_recall": gap_recall}
 
 
 def score_with_ragas(findings, key):
@@ -60,30 +69,34 @@ def score_with_ragas(findings, key):
     result = evaluate(EvaluationDataset(samples=samples),
                       metrics=[Faithfulness(), LLMContextPrecisionWithReference()], llm=llm)
     means = result.to_pandas().mean(numeric_only=True)
-    return {name: round(float(value), 3) for name, value in means.items()}
+    scores = {name: round(float(value), 4) for name, value in means.items()}
+    print(f"\n===== RAGAS ({RAGAS_MODEL}) =====")
+    for name, value in scores.items():
+        print(f"  {name}: {value}")
+    return scores
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--findings", required=True)
-    parser.add_argument("--key", required=True)
-    parser.add_argument("--ragas", action="store_true")
-    args = parser.parse_args()
-
-    findings = json.load(open(args.findings, encoding="utf-8"))["findings"]
-    key = yaml.safe_load(open(args.key, encoding="utf-8"))["items"]
-
-    report = {"answer_key": score_against_key(findings, key)}
-    print(f"\nAccuracy: {report['answer_key']['accuracy']}   Gap recall: {report['answer_key']['gap_recall']}")
-
-    if args.ragas:
-        report["ragas"] = score_with_ragas(findings, key)
-        print(f"RAGAS ({RAGAS_MODEL}): {report['ragas']}")
-
-    out_file = Path(args.findings).with_name(Path(args.findings).name.replace("_findings", "_eval"))
-    out_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"Saved {out_file}")
+def log_to_mlflow(run_info, scores):
+    mlflow.set_experiment(EXPERIMENT_NAME)
+    with mlflow.start_run(run_name="evaluation"):
+        mlflow.log_param("doc", run_info["doc"])
+        mlflow.log_param("judge_model", run_info["judge_model"])
+        mlflow.log_param("embedding_model", run_info["embedding_model"])
+        mlflow.log_param("top_k", run_info["top_k"])
+        mlflow.log_metrics(scores)
+        mlflow.log_artifact(str(FINDINGS_PATH))
+        mlflow.log_artifact(str(EVAL_PATH))
 
 
 if __name__ == "__main__":
-    main()
+    run_info = json.loads(FINDINGS_PATH.read_text(encoding="utf-8"))
+    findings = run_info["findings"]
+    key = yaml.safe_load(KEY_PATH.read_text(encoding="utf-8"))["items"]
+
+    scores = score_against_key(findings, key)
+    if RUN_RAGAS:
+        scores.update(score_with_ragas(findings, key))
+
+    EVAL_PATH.write_text(json.dumps(scores, indent=2), encoding="utf-8")
+    log_to_mlflow(run_info, scores)
+    print(f"\nSaved {EVAL_PATH} and logged to MLflow experiment '{EXPERIMENT_NAME}'")
