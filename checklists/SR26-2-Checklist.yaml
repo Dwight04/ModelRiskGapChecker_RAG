@@ -5,6 +5,9 @@
 # so the checker is meant for documents about traditional models (e.g. a credit-risk model).
 # Wording below is paraphrased, not quoted.
 
+env:
+  ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
 items:
   - id: C01
     title: Purpose and intended use
