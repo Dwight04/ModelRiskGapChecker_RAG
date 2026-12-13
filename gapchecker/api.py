@@ -27,7 +27,6 @@ from pathlib import Path
 import chromadb
 import uvicorn
 from fastapi import FastAPI, HTTPException, UploadFile
-from pydantic import BaseModel
 
 from gapchecker.index import build_index, get_embedder
 from gapchecker.ingest import chunk_document
@@ -59,35 +58,13 @@ app = FastAPI(
 )
 
 
-class Evidence(BaseModel):
-    section: str
-    page: int
-
-
-class Finding(BaseModel):
-    id: str
-    title: str
-    result: str
-    reason: str
-    quote: str
-    quote_verified: bool
-    evidence: list[Evidence]
-
-
-class CheckOutput(BaseModel):
-    document: str
-    summary: dict[str, int]
-    findings: list[Finding]
-    timestamp: str
-
-
 @app.get("/health")
 def health_check():
     loaded = embedder is not None and checklist is not None and client is not None
     return {"status": "healthy", "model_loaded": loaded, "timestamp": datetime.now().isoformat()}
 
 
-@app.post("/check", response_model=CheckOutput)
+@app.post("/check")
 def check(file: UploadFile):
     if embedder is None:
         raise HTTPException(status_code=503, detail="Model not loaded.")
@@ -118,12 +95,12 @@ def check(file: UploadFile):
         except Exception:
             pass  # the collection was never created
 
-    return CheckOutput(
-        document=file.filename,
-        summary=dict(Counter(f["result"] for f in findings)),
-        findings=findings,
-        timestamp=datetime.now().isoformat()
-    )
+    return {
+        "document": file.filename,
+        "summary": dict(Counter(f["result"] for f in findings)),
+        "findings": findings,
+        "timestamp": datetime.now().isoformat(),
+    }
 
 
 if __name__ == "__main__":
